@@ -87,6 +87,8 @@ def leer_articulo(ruta):
         "descripcion": buscar(r'<meta name="description" content="([^"]*)"'),
         "alt": buscar(r'<img src="\.\./img/articulos/[^"]+"[^>]*?alt="([^"]*)"'),
         "canonical": buscar(r'<link rel="canonical" href="([^"]*)"'),
+        # Artículo republicado: <meta name="cadh-original" content="URL del original">
+        "original": buscar(r'<meta name="cadh-original" content="([^"]*)"'),
     }
     try:
         art["cuando"] = datetime.strptime(meta["publicar"], "%Y-%m-%d %H:%M").replace(tzinfo=TZ)
@@ -131,7 +133,11 @@ def validar(art, origen):
     if art["prueba"]:
         return p  # las páginas de prueba no llevan imagen, card ni metadatos
     esperado = f"{SITIO}/articulos/{slug}.html"
-    if art["canonical"] != esperado:
+    if art["original"]:
+        # Republicado: el canonical apunta al original
+        if art["canonical"] != art["original"]:
+            p.append(f"el artículo es republicado: el canonical debería ser {art['original']} (hoy: {art['canonical']})")
+    elif art["canonical"] != esperado:
         p.append(f"el canonical debería ser {esperado} (hoy: {art['canonical']})")
     for campo, nombre in (("titulo", "el título (h1)"), ("etiqueta", 'la etiqueta (class="section-label")'),
                           ("lectura", 'el tiempo de lectura ("N min de lectura")'),
